@@ -2,6 +2,9 @@
 
 import { refresh } from "next/cache";
 import { getDb } from "@/lib/db";
+import { AnalysisError } from "@/lib/ai/analyze";
+import { isAiConfigured } from "@/lib/ai/client";
+import { runInquiryAnalysis } from "@/lib/inquiries/analysis";
 import { statusSchema } from "@/lib/inquiries/status";
 
 export type StatusUpdateState = { error: string | null };
@@ -32,6 +35,25 @@ export async function updateInquiryStatus(
   }
 
   // Re-render the current page so the new status shows everywhere on it.
+  refresh();
+  return { error: null };
+}
+
+export type AnalyzeState = { error: string | null };
+
+/** Asks Claude to (re-)analyse an inquiry when the owner clicks the button. */
+export async function analyzeInquiryAction(inquiryId: string): Promise<AnalyzeState> {
+  if (!isAiConfigured()) {
+    return { error: "AI is turned off: add ANTHROPIC_API_KEY to .env and restart the server." };
+  }
+
+  try {
+    await runInquiryAnalysis(inquiryId);
+  } catch (error) {
+    if (error instanceof AnalysisError) return { error: error.message };
+    throw error;
+  }
+
   refresh();
   return { error: null };
 }

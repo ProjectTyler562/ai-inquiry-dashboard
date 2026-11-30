@@ -31,6 +31,7 @@ export async function listInquiries({ q, status }: DashboardFilters) {
       message: true,
       status: true,
       createdAt: true,
+      analysis: { select: { summary: true, category: true, priority: true } },
     },
   });
 }
@@ -54,5 +55,5 @@ export async function countInquiriesByStatus(): Promise<Record<InquiryStatus, nu
 
 /** One inquiry with everything the detail page needs, or null if not found. */
 export async function getInquiry(id: string) {
-  return getDb().inquiry.findUnique({ where: { id } });
+  return getDb().inquiry.findUnique({ where: { id }, include: { analysis: true } });
 }

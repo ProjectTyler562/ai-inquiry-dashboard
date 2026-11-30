@@ -41,11 +41,13 @@ Full schema: [`prisma/schema.prisma`](prisma/schema.prisma)
 
 ```bash
 npm install                 # installs dependencies and generates the Prisma client
-cp .env.example .env        # then paste your DATABASE_URL into .env
+cp .env.example .env        # then paste your DATABASE_URL (and optionally ANTHROPIC_API_KEY) into .env
 npm run db:migrate          # creates the database tables
 npm run db:seed             # optional: adds 8 demo inquiries
 npm run dev                 # http://localhost:3000
 ```
+
+AI features are optional: without `ANTHROPIC_API_KEY` the app still works and the dashboard shows that AI is turned off. The model is set in one place, `src/lib/ai/client.ts`.
 
 ### Scripts
 
@@ -63,7 +65,7 @@ npm run dev                 # http://localhost:3000
 - [x] **Phase 0** — Project setup, database schema, validation, tests, CI
 - [x] **Phase 1** — Customer inquiry form saved to the database (`/contact`)
 - [x] **Phase 2** — Owner dashboard: list, search, status filter, detail view, status updates (`/dashboard`)
-- [ ] **Phase 3** — AI analysis: summary, category, priority
+- [x] **Phase 3** — AI analysis: summary, category, priority (automatic on new inquiries, or "Analyze with AI" on the detail page)
 - [ ] **Phase 4** — AI reply drafts the owner can edit
 - [ ] **Phase 5** — Owner login + deployment
 - [ ] **Phase 6** — Spam protection, logging, polish, demo mode

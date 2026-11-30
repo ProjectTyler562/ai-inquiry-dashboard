@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CategoryBadge, PriorityBadge } from "./analysis-badges";
 import { StatusBadge } from "./status-badge";
 import { formatDateTime } from "@/lib/format";
 import { dashboardHref, parseDashboardFilters, type DashboardFilters } from "@/lib/inquiries/filters";
@@ -78,12 +79,21 @@ async function DashboardResults({ searchParams }: Pick<PageProps<"/dashboard">, 
                 <p className="mt-1 truncate text-sm text-zinc-600 dark:text-zinc-400">
                   {inquiry.name} · {inquiry.email}
                 </p>
+                {/* Show the AI summary when there is one, else the start of the message. */}
                 <p className="mt-1 line-clamp-1 text-sm text-zinc-500 dark:text-zinc-500">
-                  {inquiry.message}
+                  {inquiry.analysis?.summary ?? inquiry.message}
                 </p>
-                <p className="mt-2 text-xs text-zinc-400 dark:text-zinc-500">
-                  {formatDateTime(inquiry.createdAt)}
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {inquiry.analysis && (
+                    <>
+                      <PriorityBadge priority={inquiry.analysis.priority} />
+                      <CategoryBadge category={inquiry.analysis.category} />
+                    </>
+                  )}
+                  <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                    {formatDateTime(inquiry.createdAt)}
+                  </span>
+                </div>
               </Link>
             </li>
           ))}
