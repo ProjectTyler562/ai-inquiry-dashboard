@@ -43,6 +43,7 @@ Full schema: [`prisma/schema.prisma`](prisma/schema.prisma)
 npm install                 # installs dependencies and generates the Prisma client
 cp .env.example .env        # then paste your DATABASE_URL into .env
 npm run db:migrate          # creates the database tables
+npm run db:seed             # optional: adds 8 demo inquiries
 npm run dev                 # http://localhost:3000
 ```
 
@@ -54,13 +55,14 @@ npm run dev                 # http://localhost:3000
 | `npm test` | Run unit tests |
 | `npm run lint` / `npm run typecheck` | Code quality checks (also run in CI) |
 | `npm run db:migrate` | Apply schema changes to the database |
+| `npm run db:seed` | Add demo inquiries (safe to re-run; only touches @example.com rows) |
 | `npm run db:studio` | Browse the database in a GUI |
 
 ## Roadmap
 
 - [x] **Phase 0** — Project setup, database schema, validation, tests, CI
 - [x] **Phase 1** — Customer inquiry form saved to the database (`/contact`)
-- [ ] **Phase 2** — Dashboard: list, search, filter, detail view, status updates
+- [x] **Phase 2** — Owner dashboard: list, search, status filter, detail view, status updates (`/dashboard`)
 - [ ] **Phase 3** — AI analysis: summary, category, priority
 - [ ] **Phase 4** — AI reply drafts the owner can edit
 - [ ] **Phase 5** — Owner login + deployment

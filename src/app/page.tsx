@@ -21,7 +21,12 @@ export default function Home() {
         >
           Send an inquiry
         </Link>
-        <span className="text-sm text-zinc-500">Owner dashboard coming in the next phase.</span>
+        <Link
+          href="/dashboard"
+          className="rounded-lg px-5 py-2.5 font-medium text-zinc-900 ring-1 ring-zinc-300 transition hover:bg-zinc-100 dark:text-zinc-50 dark:ring-zinc-700 dark:hover:bg-zinc-800"
+        >
+          Open the owner dashboard
+        </Link>
       </div>
     </main>
   );
