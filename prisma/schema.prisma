@@ -1,0 +1,93 @@
+// Database schema for the AI Inquiry Dashboard.
+// After changing this file run `npm run db:migrate` (creates a migration + regenerates the client).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum InquiryCategory {
+  GENERAL
+  SALES
+  SUPPORT
+  BILLING
+  COMPLAINT
+  FEEDBACK
+  OTHER
+}
+
+// ---------- Models ----------
+
+/// A message submitted by a customer through the public form.
+model Inquiry {
+  id        String        @id @default(cuid())
+  name      String        @db.VarChar(100)
+  email     String        @db.VarChar(254)
+  subject   String        @db.VarChar(150)
+  message   String        @db.Text
+  status    InquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  /// One AI analysis per inquiry (re-analysing replaces it).
+  analysis InquiryAnalysis?
+  /// Every reply draft the owner has generated or edited.
+  drafts   ResponseDraft[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("inquiries")
+}
+
+/// AI-generated insights for an inquiry. Kept in its own table so the
+/// customer's original data is never overwritten by AI output.
+model InquiryAnalysis {
+  id        String          @id @default(cuid())
+  inquiryId String          @unique
+  inquiry   Inquiry         @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  summary   String          @db.Text
+  category  InquiryCategory
+  priority  Priority
+  /// Which AI model produced this analysis (useful when comparing models).
+  model     String          @db.VarChar(64)
+  createdAt DateTime        @default(now())
+
+  @@index([priority])
+  @@index([category])
+  @@map("inquiry_analyses")
+}
+
+/// A suggested reply. AI writes the first version; the owner can edit it.
+/// Replies are never sent automatically.
+model ResponseDraft {
+  id        String   @id @default(cuid())
+  inquiryId String
+  inquiry   Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  body      String   @db.Text
+  /// True once the owner has changed the AI's text.
+  edited    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([inquiryId])
+  @@map("response_drafts")
+}

@@ -1,0 +1,20 @@
+export default function Home() {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 px-6 py-24">
+      <p className="text-sm font-medium uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+        Work in progress
+      </p>
+      <h1 className="text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+        AI Inquiry Dashboard
+      </h1>
+      <p className="text-lg leading-8 text-zinc-600 dark:text-zinc-400">
+        Helps small businesses collect customer inquiries, organise them in one
+        dashboard, and use AI to summarise, categorise, prioritise and draft
+        replies — with a human always reviewing before anything is sent.
+      </p>
+      <p className="text-sm text-zinc-500">
+        Inquiry form and dashboard coming in the next phases.
+      </p>
+    </main>
+  );
+}
