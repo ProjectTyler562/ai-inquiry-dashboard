@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 px-6 py-24">
@@ -12,9 +14,15 @@ export default function Home() {
         dashboard, and use AI to summarise, categorise, prioritise and draft
         replies — with a human always reviewing before anything is sent.
       </p>
-      <p className="text-sm text-zinc-500">
-        Inquiry form and dashboard coming in the next phases.
-      </p>
+      <div className="flex flex-wrap items-center gap-4">
+        <Link
+          href="/contact"
+          className="rounded-lg bg-indigo-600 px-5 py-2.5 font-medium text-white shadow-sm transition hover:bg-indigo-500"
+        >
+          Send an inquiry
+        </Link>
+        <span className="text-sm text-zinc-500">Owner dashboard coming in the next phase.</span>
+      </div>
     </main>
   );
 }

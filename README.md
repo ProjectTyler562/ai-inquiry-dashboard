@@ -59,7 +59,7 @@ npm run dev                 # http://localhost:3000
 ## Roadmap
 
 - [x] **Phase 0** — Project setup, database schema, validation, tests, CI
-- [ ] **Phase 1** — Customer inquiry form saved to the database
+- [x] **Phase 1** — Customer inquiry form saved to the database (`/contact`)
 - [ ] **Phase 2** — Dashboard: list, search, filter, detail view, status updates
 - [ ] **Phase 3** — AI analysis: summary, category, priority
 - [ ] **Phase 4** — AI reply drafts the owner can edit

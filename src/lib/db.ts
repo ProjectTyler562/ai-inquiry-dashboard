@@ -1,9 +1,8 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 
-// Reuse one PrismaClient for the whole app. In development Next.js reloads
-// modules on every change, so we cache the client on `globalThis` to avoid
-// opening a new connection pool each time.
+// In development, Next.js reloads modules on every change. Caching the client
+// on `globalThis` stops each reload from opening a new database connection.
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 function createClient() {
@@ -14,8 +13,13 @@ function createClient() {
   return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 }
 
-export const prisma = globalForPrisma.prisma ?? createClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+/**
+ * Returns the shared Prisma client, creating it on first use.
+ * Created lazily so that building the app (e.g. in CI) doesn't need a database.
+ */
+export function getDb(): PrismaClient {
+  if (!globalForPrisma.prisma) {
+    globalForPrisma.prisma = createClient();
+  }
+  return globalForPrisma.prisma;
 }
