@@ -1,8 +1,8 @@
 import "server-only";
 
-import Anthropic from "@anthropic-ai/sdk";
 import { AI_MODEL, getAiClient } from "@/lib/ai/client";
 import { AnalysisError, analyzeInquiry } from "@/lib/ai/analyze";
+import { describeApiError } from "@/lib/ai/errors";
 import { getDb } from "@/lib/db";
 
 /**
@@ -21,7 +21,11 @@ export async function runInquiryAnalysis(inquiryId: string): Promise<void> {
   try {
     result = await analyzeInquiry(getAiClient(), AI_MODEL, inquiry);
   } catch (error) {
-    throw toAnalysisError(error);
+    if (error instanceof AnalysisError) throw error;
+    console.error("AI analysis failed", error);
+    throw new AnalysisError(
+      describeApiError(error) ?? "Something went wrong while analysing this inquiry.",
+    );
   }
 
   // upsert = update the existing analysis, or create one if there isn't one yet.
@@ -31,21 +35,4 @@ export async function runInquiryAnalysis(inquiryId: string): Promise<void> {
     create: { inquiryId, ...data },
     update: { ...data, createdAt: new Date() },
   });
-}
-
-/** Turns SDK errors into messages the owner can act on; logs the details for us. */
-function toAnalysisError(error: unknown): AnalysisError {
-  if (error instanceof AnalysisError) return error;
-  console.error("AI analysis failed", error);
-
-  if (error instanceof Anthropic.AuthenticationError) {
-    return new AnalysisError("The Claude API key was rejected. Check ANTHROPIC_API_KEY in .env.");
-  }
-  if (error instanceof Anthropic.RateLimitError) {
-    return new AnalysisError("Too many AI requests right now. Please wait a minute and try again.");
-  }
-  if (error instanceof Anthropic.APIError) {
-    return new AnalysisError("The AI service had a problem. Please try again in a moment.");
-  }
-  return new AnalysisError("Something went wrong while analysing this inquiry.");
 }

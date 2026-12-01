@@ -55,5 +55,12 @@ export async function countInquiriesByStatus(): Promise<Record<InquiryStatus, nu
 
 /** One inquiry with everything the detail page needs, or null if not found. */
 export async function getInquiry(id: string) {
-  return getDb().inquiry.findUnique({ where: { id }, include: { analysis: true } });
+  return getDb().inquiry.findUnique({
+    where: { id },
+    include: {
+      analysis: true,
+      // Only the newest draft is shown; older ones stay in the database as history.
+      drafts: { orderBy: { createdAt: "desc" }, take: 1 },
+    },
+  });
 }

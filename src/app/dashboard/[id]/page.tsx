@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { CategoryBadge, PriorityBadge } from "../analysis-badges";
 import { StatusBadge } from "../status-badge";
 import { AnalyzeButton } from "./analyze-button";
+import { ReplyPanel, type Draft } from "./reply-panel";
 import { StatusPicker } from "./status-picker";
 import { isAiConfigured } from "@/lib/ai/client";
 import { formatDateTime } from "@/lib/format";
@@ -75,6 +76,13 @@ async function InquiryDetail({ params }: Pick<PageProps<"/dashboard/[id]">, "par
       </section>
 
       <AiAnalysisPanel inquiryId={inquiry.id} analysis={inquiry.analysis} />
+
+      <SuggestedReplySection
+        inquiryId={inquiry.id}
+        customerEmail={inquiry.email}
+        subject={inquiry.subject}
+        draft={inquiry.drafts[0] ?? null}
+      />
     </article>
   );
 }
@@ -109,6 +117,44 @@ function AiAnalysisPanel({ inquiryId, analysis }: { inquiryId: string; analysis:
           {aiOn
             ? "Not analyzed yet. Claude will summarize this inquiry and suggest a category and priority."
             : "AI is turned off. Add ANTHROPIC_API_KEY to .env and restart the server to enable it."}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Where the owner gets an AI-suggested reply, edits it and sends it themselves. */
+function SuggestedReplySection({
+  inquiryId,
+  customerEmail,
+  subject,
+  draft,
+}: {
+  inquiryId: string;
+  customerEmail: string;
+  subject: string;
+  draft: Draft | null;
+}) {
+  return (
+    <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+      <h2 className="font-medium text-zinc-900 dark:text-zinc-50">Suggested reply</h2>
+      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        Nothing is sent automatically. Check and edit the draft, then copy it or open it in your
+        email app.
+      </p>
+
+      {/* With AI off, a draft saved earlier can still be edited; there's just no generate button. */}
+      {isAiConfigured() || draft ? (
+        <ReplyPanel
+          inquiryId={inquiryId}
+          customerEmail={customerEmail}
+          subject={subject}
+          // Pass only what the browser needs, not the whole database row.
+          draft={draft && { id: draft.id, body: draft.body, edited: draft.edited }}
+        />
+      ) : (
+        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+          AI is turned off. Add ANTHROPIC_API_KEY to .env and restart the server to enable it.
         </p>
       )}
     </section>
