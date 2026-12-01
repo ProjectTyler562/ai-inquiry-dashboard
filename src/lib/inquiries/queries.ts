@@ -8,9 +8,13 @@ import { INQUIRY_STATUSES, type InquiryStatus } from "./status";
 /** Most inquiries the list shows at once (pagination can come later). */
 const LIST_LIMIT = 100;
 
-/** Inquiries matching the filters, newest first. */
-export async function listInquiries({ q, status }: DashboardFilters) {
-  const where: Prisma.InquiryWhereInput = {};
+/**
+ * Inquiries matching the filters, newest first.
+ * Every query here takes `isDemo`: the owner sees only real inquiries and
+ * demo visitors see only the made-up ones.
+ */
+export async function listInquiries({ q, status }: DashboardFilters, isDemo: boolean) {
+  const where: Prisma.InquiryWhereInput = { isDemo };
   if (status) where.status = status;
   if (q) {
     // Case-insensitive "contains" across the fields an owner would search.
@@ -39,9 +43,12 @@ export async function listInquiries({ q, status }: DashboardFilters) {
 export type InquiryListItem = Awaited<ReturnType<typeof listInquiries>>[number];
 
 /** How many inquiries have each status, e.g. { NEW: 4, IN_PROGRESS: 2, ... }. */
-export async function countInquiriesByStatus(): Promise<Record<InquiryStatus, number>> {
+export async function countInquiriesByStatus(
+  isDemo: boolean,
+): Promise<Record<InquiryStatus, number>> {
   const groups = await getDb().inquiry.groupBy({
     by: ["status"],
+    where: { isDemo },
     _count: { _all: true },
   });
 
@@ -54,9 +61,9 @@ export async function countInquiriesByStatus(): Promise<Record<InquiryStatus, nu
 }
 
 /** One inquiry with everything the detail page needs, or null if not found. */
-export async function getInquiry(id: string) {
-  return getDb().inquiry.findUnique({
-    where: { id },
+export async function getInquiry(id: string, isDemo: boolean) {
+  return getDb().inquiry.findFirst({
+    where: { id, isDemo },
     include: {
       analysis: true,
       // Only the newest draft is shown; older ones stay in the database as history.

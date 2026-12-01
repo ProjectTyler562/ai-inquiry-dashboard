@@ -6,9 +6,7 @@ in a dashboard where AI (Claude) summarises, categorises and prioritises each
 inquiry and drafts a suggested reply. **A human always reviews replies — nothing
 is sent automatically.**
 
-**Live site: [ai-inquiry-dashboard.vercel.app](https://ai-inquiry-dashboard.vercel.app)** — try the [contact form](https://ai-inquiry-dashboard.vercel.app/contact). The owner dashboard is password-protected.
-
-> 🚧 Work in progress — built in phases. See [Roadmap](#roadmap).
+**Live site: [ai-inquiry-dashboard.vercel.app](https://ai-inquiry-dashboard.vercel.app)**. Click **Try the demo dashboard** to look around with made-up inquiries (no sign-up), or send a message through the [contact form](https://ai-inquiry-dashboard.vercel.app/contact).
 
 ## Tech stack
 
@@ -45,19 +43,26 @@ Full schema: [`prisma/schema.prisma`](prisma/schema.prisma)
 npm install                 # installs dependencies and generates the Prisma client
 cp .env.example .env        # then paste your DATABASE_URL (and optionally ANTHROPIC_API_KEY) into .env
 npm run db:migrate          # creates the database tables
-npm run db:seed             # optional: adds 8 demo inquiries
+npm run db:seed             # optional: (re)creates the 8 demo inquiries
 npm run auth:setup          # choose the owner password for /dashboard (hidden as you type)
 npm run dev                 # http://localhost:3000
 ```
 
-**Owner login:** `/dashboard` is protected by a single owner password. Only a scrypt hash of it is stored, and the session is a signed cookie (a JWT made with `jose`). `src/proxy.ts` redirects signed-out visitors to `/login`, and every dashboard page and server action checks the session again with `requireOwner()`, so a request that skips the proxy is still refused.
+**Owner login:** `/dashboard` is protected by a single owner password. Only a scrypt hash of it is stored, and the session is a signed cookie (a JWT made with `jose`). `src/proxy.ts` redirects signed-out visitors to `/login`, and every dashboard page and server action checks the session again with `requireViewer()`, so a request that skips the proxy is still refused.
 
 AI features are optional: without `ANTHROPIC_API_KEY` the app still works and the dashboard shows that AI is turned off. The model is set in one place, `src/lib/ai/client.ts`. Reply drafts only use the business facts in `src/lib/business.ts` (a demo bakery: change them to match a real business) and leave placeholders like `[price]` for anything else.
+
+### Demo mode, spam protection and limits
+
+- **Demo mode.** "Try the demo" signs the visitor in with a 2-hour demo session. Every database query filters on an `isDemo` flag, so demo visitors only ever see and change the 8 made-up sample inquiries, never real ones. The samples are rebuilt from `src/lib/demo/sample-inquiries.ts` when someone starts the demo and the last reset was over an hour ago.
+- **Spam protection** on the contact form: a hidden "honeypot" field that only bots fill in, a check that the form wasn't submitted within 3 seconds of clicking into it, and at most 5 messages per hour from one IP address. IPs are stored only as a salted SHA-256 hash. Bots get a fake "thanks" so they don't learn what tripped them.
+- **AI cost limits.** Every Claude request is counted in an `ai_calls` table. Demo visitors share a daily limit (`AI_DEMO_DAILY_LIMIT`, default 25) and the owner has a separate one (`AI_DAILY_LIMIT`, default 200), both over a rolling 24 hours.
+- **Logging.** `src/lib/log.ts` writes one JSON line per event (inquiry saved, spam blocked, AI call done and how long it took, sign-ins), which Vercel's log viewer can search. Customer names, emails and messages are never logged.
 
 ### Deploying (Vercel)
 
 1. Import the GitHub repo on [vercel.com](https://vercel.com) (framework: Next.js, default build settings).
-2. In **Settings → Environment Variables**, add `DATABASE_URL`, `ANTHROPIC_API_KEY`, `AUTH_SECRET` and `OWNER_PASSWORD_HASH` (the easiest way is to paste your whole `.env` into the first Key box).
+2. In **Settings → Environment Variables**, add `DATABASE_URL`, `ANTHROPIC_API_KEY`, `AUTH_SECRET` and `OWNER_PASSWORD_HASH`, plus optionally `AI_DAILY_LIMIT` and `AI_DEMO_DAILY_LIMIT` (the easiest way is to paste your whole `.env` into the first Key box).
 3. Deploy. Every push to `main` redeploys automatically. If you change the database schema, run `npm run db:deploy` against the production database.
 
 ### Scripts
@@ -68,7 +73,7 @@ AI features are optional: without `ANTHROPIC_API_KEY` the app still works and th
 | `npm test` | Run unit tests |
 | `npm run lint` / `npm run typecheck` | Code quality checks (also run in CI) |
 | `npm run db:migrate` | Apply schema changes to the database |
-| `npm run db:seed` | Add demo inquiries (safe to re-run; only touches @example.com rows) |
+| `npm run db:seed` | Reset the demo data to the 8 sample inquiries (only touches demo rows) |
 | `npm run auth:setup` | Set or change the owner password (writes `AUTH_SECRET` and a scrypt hash to `.env`; restart the dev server after) |
 | `npm run db:studio` | Browse the database in a GUI |
 
@@ -80,7 +85,7 @@ AI features are optional: without `ANTHROPIC_API_KEY` the app still works and th
 - [x] **Phase 3** — AI analysis: summary, category, priority (automatic on new inquiries, or "Analyze with AI" on the detail page)
 - [x] **Phase 4** — AI reply drafts the owner edits, saves, then copies or opens in their email app (never sent automatically)
 - [x] **Phase 5** — Owner login (password page, signed 7-day session cookie, every dashboard page and action checks it) + deployment on Vercel
-- [ ] **Phase 6** — Spam protection, logging, polish, demo mode
+- [x] **Phase 6** — Demo mode (sample data, separate session, hourly reset), spam protection, AI usage limits, structured logging, home page and error pages
 
 ## What I learned
 

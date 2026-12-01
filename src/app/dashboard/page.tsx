@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CategoryBadge, PriorityBadge } from "./analysis-badges";
 import { StatusBadge } from "./status-badge";
-import { requireOwner } from "@/lib/auth/session";
+import { requireViewer } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
 import { dashboardHref, parseDashboardFilters, type DashboardFilters } from "@/lib/inquiries/filters";
 import { countInquiriesByStatus, listInquiries } from "@/lib/inquiries/queries";
@@ -48,12 +48,12 @@ export default function DashboardPage({ searchParams }: PageProps<"/dashboard">)
 }
 
 async function DashboardResults({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
-  await requireOwner();
+  const { isDemo } = await requireViewer();
   const filters = parseDashboardFilters(await searchParams);
   // Run both database queries at the same time instead of one after another.
   const [inquiries, counts] = await Promise.all([
-    listInquiries(filters),
-    countInquiriesByStatus(),
+    listInquiries(filters, isDemo),
+    countInquiriesByStatus(isDemo),
   ]);
   const total = INQUIRY_STATUSES.reduce((sum, status) => sum + counts[status], 0);
 

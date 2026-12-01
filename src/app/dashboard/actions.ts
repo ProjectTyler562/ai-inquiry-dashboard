@@ -6,7 +6,7 @@ import { z } from "zod";
 import { AnalysisError } from "@/lib/ai/analyze";
 import { DraftError } from "@/lib/ai/draft-reply";
 import { isAiConfigured } from "@/lib/ai/client";
-import { requireOwner } from "@/lib/auth/session";
+import { requireViewer } from "@/lib/auth/session";
 import { runInquiryAnalysis } from "@/lib/inquiries/analysis";
 import { createReplyDraft } from "@/lib/inquiries/drafts";
 import { statusSchema } from "@/lib/inquiries/status";
@@ -24,7 +24,7 @@ export async function updateInquiryStatus(
   _previous: StatusUpdateState,
   formData: FormData,
 ): Promise<StatusUpdateState> {
-  await requireOwner();
+  const { isDemo } = await requireViewer();
   const status = statusSchema.safeParse(formData.get("status"));
   if (!status.success) {
     return { error: "That isn't a valid status." };
@@ -32,7 +32,7 @@ export async function updateInquiryStatus(
 
   // updateMany doesn't throw when the id doesn't exist, so we can report it.
   const result = await getDb().inquiry.updateMany({
-    where: { id: inquiryId },
+    where: { id: inquiryId, isDemo }, // a demo visitor can only change demo inquiries
     data: { status: status.data },
   });
   if (result.count === 0) {
@@ -48,13 +48,13 @@ export type AnalyzeState = { error: string | null };
 
 /** Asks Claude to (re-)analyse an inquiry when the owner clicks the button. */
 export async function analyzeInquiryAction(inquiryId: string): Promise<AnalyzeState> {
-  await requireOwner();
+  const { isDemo } = await requireViewer();
   if (!isAiConfigured()) {
     return { error: "AI is turned off: add ANTHROPIC_API_KEY to .env and restart the server." };
   }
 
   try {
-    await runInquiryAnalysis(inquiryId);
+    await runInquiryAnalysis(inquiryId, isDemo);
   } catch (error) {
     if (error instanceof AnalysisError) return { error: error.message };
     throw error;
@@ -68,13 +68,13 @@ export type DraftState = { error: string | null };
 
 /** Asks Claude for a new suggested reply. Nothing is emailed: the owner edits and sends it. */
 export async function generateReplyAction(inquiryId: string): Promise<DraftState> {
-  await requireOwner();
+  const { isDemo } = await requireViewer();
   if (!isAiConfigured()) {
     return { error: "AI is turned off: add ANTHROPIC_API_KEY to .env and restart the server." };
   }
 
   try {
-    await createReplyDraft(inquiryId);
+    await createReplyDraft(inquiryId, isDemo);
   } catch (error) {
     if (error instanceof DraftError) return { error: error.message };
     throw error;
@@ -99,15 +99,16 @@ export async function saveDraftAction(
   _previous: SaveDraftState,
   formData: FormData,
 ): Promise<SaveDraftState> {
-  await requireOwner();
+  const { isDemo } = await requireViewer();
   const body = draftBodySchema.safeParse(formData.get("body"));
   if (!body.success) {
     return { error: body.error.issues[0].message, saved: false };
   }
 
-  // Matching on both ids stops one inquiry's page from editing another's draft.
+  // Matching on both ids (and the demo flag) stops one inquiry's page from
+  // editing another's draft, and demo visitors from editing real ones.
   const result = await getDb().responseDraft.updateMany({
-    where: { id: draftId, inquiryId },
+    where: { id: draftId, inquiryId, inquiry: { isDemo } },
     data: { body: body.data, edited: true },
   });
   if (result.count === 0) {

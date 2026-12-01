@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { startDemo } from "./actions";
 import { LoginForm } from "./login-form";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 
@@ -26,6 +27,18 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <Suspense fallback={<div className="h-44" />}>
         <LoginFormWithRedirect searchParams={searchParams} />
       </Suspense>
+      <form
+        action={startDemo}
+        className="flex flex-col gap-2 border-t border-zinc-200 pt-6 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400"
+      >
+        <p>Not the owner? Look around a demo with made-up inquiries instead.</p>
+        <button
+          type="submit"
+          className="self-start rounded-lg px-4 py-2 font-medium text-zinc-900 ring-1 ring-zinc-300 transition hover:bg-zinc-100 dark:text-zinc-50 dark:ring-zinc-700 dark:hover:bg-zinc-800"
+        >
+          Try the demo
+        </button>
+      </form>
     </main>
   );
 }

@@ -1,14 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isValidSessionToken } from "@/lib/auth/session-token";
+import { readSessionToken, SESSION_COOKIE } from "@/lib/auth/session-token";
 
 /**
  * Runs before every /dashboard request and sends visitors who aren't signed in
- * to the login page. This is only the first line of defence: each dashboard
- * page and server action checks the session again with requireOwner().
+ * (as the owner or as a demo visitor) to the login page. This is only the
+ * first line of defence: each dashboard page and server action checks the
+ * session again with requireViewer().
  */
 export async function proxy(request: NextRequest) {
-  const token = request.cookies.get("owner_session")?.value;
-  if (await isValidSessionToken(token, process.env.AUTH_SECRET)) {
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  if (await readSessionToken(token, process.env.AUTH_SECRET)) {
     return NextResponse.next();
   }
 

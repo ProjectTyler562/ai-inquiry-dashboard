@@ -1,8 +1,32 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type FocusEvent } from "react";
 import { submitInquiry } from "./actions";
 import { initialInquiryFormState, type InquiryField } from "@/lib/inquiries/form";
+import { HONEYPOT_FIELD, STARTED_AT_FIELD } from "@/lib/spam";
+
+/**
+ * Two hidden fields the server's spam checks read (see src/lib/spam.ts):
+ * a honeypot people can't see or tab to, and when they started filling in
+ * the form (set by `rememberStartTime` below, in the browser).
+ */
+function SpamTrapFields() {
+  return (
+    <>
+      <input type="hidden" name={STARTED_AT_FIELD} defaultValue="" />
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor="inquiry-website">Leave this field empty</label>
+        <input id="inquiry-website" name={HONEYPOT_FIELD} type="text" tabIndex={-1} autoComplete="off" />
+      </div>
+    </>
+  );
+}
+
+/** Notes the time the first field gets focus. Focus events bubble up to the form. */
+function rememberStartTime(event: FocusEvent<HTMLFormElement>) {
+  const field = event.currentTarget.elements.namedItem(STARTED_AT_FIELD);
+  if (field instanceof HTMLInputElement && !field.value) field.value = String(Date.now());
+}
 
 type FieldConfig = {
   name: InquiryField;
@@ -63,7 +87,7 @@ export function InquiryForm() {
   const values = state.status === "error" ? state.values : {};
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-5">
+    <form action={formAction} onFocus={rememberStartTime} noValidate className="flex flex-col gap-5">
       {state.status === "error" && (
         <p
           role="alert"
@@ -72,6 +96,8 @@ export function InquiryForm() {
           {state.message}
         </p>
       )}
+
+      <SpamTrapFields />
 
       {FIELDS.map((field) => {
         const error = errors[field.name];

@@ -47,6 +47,12 @@ model Inquiry {
   status    InquiryStatus @default(NEW)
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
+  /// Made-up sample data for the public demo. The owner never sees these,
+  /// and demo visitors only ever see these.
+  isDemo    Boolean       @default(false)
+  /// A one-way hash of the sender's IP address, used only to rate-limit the
+  /// contact form. The IP itself is never stored.
+  ipHash    String?       @db.VarChar(64)
 
   /// One AI analysis per inquiry (re-analysing replaces it).
   analysis InquiryAnalysis?
@@ -55,6 +61,8 @@ model Inquiry {
 
   @@index([status])
   @@index([createdAt])
+  @@index([isDemo, createdAt])
+  @@index([ipHash, createdAt])
   @@map("inquiries")
 }
 
@@ -90,4 +98,26 @@ model ResponseDraft {
 
   @@index([inquiryId])
   @@map("response_drafts")
+}
+
+/// One row per request to the Claude API, so daily AI limits are a simple count.
+/// Holds no customer data.
+model AiCall {
+  id        String   @id @default(cuid())
+  /// "analysis" or "reply"
+  kind      String   @db.VarChar(16)
+  /// True when a demo visitor triggered it (demo and owner have separate limits).
+  isDemo    Boolean
+  createdAt DateTime @default(now())
+
+  @@index([isDemo, createdAt])
+  @@map("ai_calls")
+}
+
+/// A single row remembering when the demo's sample data was last reset.
+model DemoState {
+  id          Int      @id @default(1)
+  lastResetAt DateTime
+
+  @@map("demo_state")
 }
