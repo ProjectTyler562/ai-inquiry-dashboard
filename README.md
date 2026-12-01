@@ -6,6 +6,8 @@ in a dashboard where AI (Claude) summarises, categorises and prioritises each
 inquiry and drafts a suggested reply. **A human always reviews replies — nothing
 is sent automatically.**
 
+**Live site: [ai-inquiry-dashboard.vercel.app](https://ai-inquiry-dashboard.vercel.app)** — try the [contact form](https://ai-inquiry-dashboard.vercel.app/contact). The owner dashboard is password-protected.
+
 > 🚧 Work in progress — built in phases. See [Roadmap](#roadmap).
 
 ## Tech stack
