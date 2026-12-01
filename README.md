@@ -8,6 +8,10 @@ is sent automatically.**
 
 **Live site: [ai-inquiry-dashboard.vercel.app](https://ai-inquiry-dashboard.vercel.app)**. Click **Try the demo dashboard** to look around with made-up inquiries (no sign-up), or send a message through the [contact form](https://ai-inquiry-dashboard.vercel.app/contact).
 
+| Home page | Dashboard (demo mode) | Inquiry with AI analysis |
+| --- | --- | --- |
+| ![Home page](docs/screenshots/home.png) | ![Inquiry dashboard](docs/screenshots/dashboard.png) | ![Inquiry detail with AI analysis](docs/screenshots/inquiry.png) |
+
 ## Tech stack
 
 | Layer | Tool |
@@ -89,4 +93,15 @@ AI features are optional: without `ANTHROPIC_API_KEY` the app still works and th
 
 ## What I learned
 
-_Filled in as the project progresses._
+- **Keeping a human in the loop is a design decision, not a disclaimer.** The AI never sends anything. It writes a draft, the owner edits it, and the app records whether it was edited. Reply drafts may only use the business facts in `src/lib/business.ts` and must leave placeholders like `[price]` instead of guessing, because a confident wrong price is worse than a gap the owner can see.
+- **Treat AI output like any other untrusted input.** Claude's analysis comes back as JSON that is checked against a Zod schema, the same library that validates the contact form. If the output is cut off or doesn't match, the app shows a clear error instead of saving half an answer.
+- **Server actions are public endpoints.** Hiding a button isn't security. Every dashboard action checks the session again on the server, and every database query filters by owner or demo, so a demo visitor can't reach real data even by sending requests by hand.
+- **Making a project safe to show publicly is its own piece of work.** The demo needed its own session type, sample data that resets, a daily cap on AI calls so a stranger can't run up the API bill, and spam protection on a form anyone can submit.
+- **Secrets need handling from day one.** Passwords are stored only as scrypt hashes, IP addresses only as salted hashes, and logs never contain customer details. When an API key was accidentally shown on screen, I rotated it: new key, update it locally and on Vercel, redeploy, then delete the old one.
+- **Small phases with tests and CI kept it manageable.** Building in seven phases (0 to 6), each ending with lint, type checks, unit tests and a production build passing on GitHub Actions, meant a broken change showed up straight away instead of piling up.
+
+### What I'd add next
+
+- An email notification to the owner when a new inquiry arrives.
+- Sending the approved reply from the dashboard instead of copying it into an email app.
+- A small stats page (inquiries per week, by category and priority).
