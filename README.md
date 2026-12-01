@@ -52,6 +52,12 @@ npm run dev                 # http://localhost:3000
 
 AI features are optional: without `ANTHROPIC_API_KEY` the app still works and the dashboard shows that AI is turned off. The model is set in one place, `src/lib/ai/client.ts`. Reply drafts only use the business facts in `src/lib/business.ts` (a demo bakery: change them to match a real business) and leave placeholders like `[price]` for anything else.
 
+### Deploying (Vercel)
+
+1. Import the GitHub repo on [vercel.com](https://vercel.com) (framework: Next.js, default build settings).
+2. In **Settings → Environment Variables**, add `DATABASE_URL`, `ANTHROPIC_API_KEY`, `AUTH_SECRET` and `OWNER_PASSWORD_HASH` (the easiest way is to paste your whole `.env` into the first Key box).
+3. Deploy. Every push to `main` redeploys automatically. If you change the database schema, run `npm run db:deploy` against the production database.
+
 ### Scripts
 
 | Command | What it does |
@@ -71,7 +77,7 @@ AI features are optional: without `ANTHROPIC_API_KEY` the app still works and th
 - [x] **Phase 2** — Owner dashboard: list, search, status filter, detail view, status updates (`/dashboard`)
 - [x] **Phase 3** — AI analysis: summary, category, priority (automatic on new inquiries, or "Analyze with AI" on the detail page)
 - [x] **Phase 4** — AI reply drafts the owner edits, saves, then copies or opens in their email app (never sent automatically)
-- [ ] **Phase 5** — Owner login (done: password page, signed 7-day session cookie, every dashboard page and action checks it) + deployment
+- [x] **Phase 5** — Owner login (password page, signed 7-day session cookie, every dashboard page and action checks it) + deployment on Vercel
 - [ ] **Phase 6** — Spam protection, logging, polish, demo mode
 
 ## What I learned
