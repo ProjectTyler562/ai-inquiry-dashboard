@@ -18,12 +18,14 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "auth:setup": "tsx scripts/setup-auth.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "jose": "^6.2.19",
     "next": "16.4.6",
     "pg": "^8.23.1",
     "react": "19.3.0",

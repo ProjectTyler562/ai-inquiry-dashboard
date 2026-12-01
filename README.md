@@ -44,8 +44,11 @@ npm install                 # installs dependencies and generates the Prisma cli
 cp .env.example .env        # then paste your DATABASE_URL (and optionally ANTHROPIC_API_KEY) into .env
 npm run db:migrate          # creates the database tables
 npm run db:seed             # optional: adds 8 demo inquiries
+npm run auth:setup          # choose the owner password for /dashboard (hidden as you type)
 npm run dev                 # http://localhost:3000
 ```
+
+**Owner login:** `/dashboard` is protected by a single owner password. Only a scrypt hash of it is stored, and the session is a signed cookie (a JWT made with `jose`). `src/proxy.ts` redirects signed-out visitors to `/login`, and every dashboard page and server action checks the session again with `requireOwner()`, so a request that skips the proxy is still refused.
 
 AI features are optional: without `ANTHROPIC_API_KEY` the app still works and the dashboard shows that AI is turned off. The model is set in one place, `src/lib/ai/client.ts`. Reply drafts only use the business facts in `src/lib/business.ts` (a demo bakery: change them to match a real business) and leave placeholders like `[price]` for anything else.
 
@@ -58,6 +61,7 @@ AI features are optional: without `ANTHROPIC_API_KEY` the app still works and th
 | `npm run lint` / `npm run typecheck` | Code quality checks (also run in CI) |
 | `npm run db:migrate` | Apply schema changes to the database |
 | `npm run db:seed` | Add demo inquiries (safe to re-run; only touches @example.com rows) |
+| `npm run auth:setup` | Set or change the owner password (writes `AUTH_SECRET` and a scrypt hash to `.env`; restart the dev server after) |
 | `npm run db:studio` | Browse the database in a GUI |
 
 ## Roadmap
@@ -67,7 +71,7 @@ AI features are optional: without `ANTHROPIC_API_KEY` the app still works and th
 - [x] **Phase 2** — Owner dashboard: list, search, status filter, detail view, status updates (`/dashboard`)
 - [x] **Phase 3** — AI analysis: summary, category, priority (automatic on new inquiries, or "Analyze with AI" on the detail page)
 - [x] **Phase 4** — AI reply drafts the owner edits, saves, then copies or opens in their email app (never sent automatically)
-- [ ] **Phase 5** — Owner login + deployment
+- [ ] **Phase 5** — Owner login (done: password page, signed 7-day session cookie, every dashboard page and action checks it) + deployment
 - [ ] **Phase 6** — Spam protection, logging, polish, demo mode
 
 ## What I learned

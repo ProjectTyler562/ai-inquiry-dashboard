@@ -8,6 +8,7 @@ import { AnalyzeButton } from "./analyze-button";
 import { ReplyPanel, type Draft } from "./reply-panel";
 import { StatusPicker } from "./status-picker";
 import { isAiConfigured } from "@/lib/ai/client";
+import { requireOwner } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
 import { getInquiry } from "@/lib/inquiries/queries";
 
@@ -34,6 +35,7 @@ export default function InquiryPage({ params }: PageProps<"/dashboard/[id]">) {
 }
 
 async function InquiryDetail({ params }: Pick<PageProps<"/dashboard/[id]">, "params">) {
+  await requireOwner();
   const { id } = await params;
   const inquiry = await getInquiry(id);
   if (!inquiry) notFound();

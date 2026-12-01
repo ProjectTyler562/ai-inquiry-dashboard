@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AnalysisError } from "@/lib/ai/analyze";
 import { DraftError } from "@/lib/ai/draft-reply";
 import { isAiConfigured } from "@/lib/ai/client";
+import { requireOwner } from "@/lib/auth/session";
 import { runInquiryAnalysis } from "@/lib/inquiries/analysis";
 import { createReplyDraft } from "@/lib/inquiries/drafts";
 import { statusSchema } from "@/lib/inquiries/status";
@@ -23,6 +24,7 @@ export async function updateInquiryStatus(
   _previous: StatusUpdateState,
   formData: FormData,
 ): Promise<StatusUpdateState> {
+  await requireOwner();
   const status = statusSchema.safeParse(formData.get("status"));
   if (!status.success) {
     return { error: "That isn't a valid status." };
@@ -46,6 +48,7 @@ export type AnalyzeState = { error: string | null };
 
 /** Asks Claude to (re-)analyse an inquiry when the owner clicks the button. */
 export async function analyzeInquiryAction(inquiryId: string): Promise<AnalyzeState> {
+  await requireOwner();
   if (!isAiConfigured()) {
     return { error: "AI is turned off: add ANTHROPIC_API_KEY to .env and restart the server." };
   }
@@ -65,6 +68,7 @@ export type DraftState = { error: string | null };
 
 /** Asks Claude for a new suggested reply. Nothing is emailed: the owner edits and sends it. */
 export async function generateReplyAction(inquiryId: string): Promise<DraftState> {
+  await requireOwner();
   if (!isAiConfigured()) {
     return { error: "AI is turned off: add ANTHROPIC_API_KEY to .env and restart the server." };
   }
@@ -95,6 +99,7 @@ export async function saveDraftAction(
   _previous: SaveDraftState,
   formData: FormData,
 ): Promise<SaveDraftState> {
+  await requireOwner();
   const body = draftBodySchema.safeParse(formData.get("body"));
   if (!body.success) {
     return { error: body.error.issues[0].message, saved: false };
